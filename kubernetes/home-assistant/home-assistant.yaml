@@ -128,11 +128,11 @@ spec:
         resources:
           requests:
             cpu: "100m"
-            memory: "400Mi"
+            memory: "500Mi"
             squat.ai/zigbee: 1
           limits:
             cpu: "1000m"
-            memory: "600Mi"
+            memory: "1000Mi"
             squat.ai/zigbee: 1
         env:
         - name: TZ

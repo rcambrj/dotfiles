@@ -13,6 +13,7 @@
       ./lovelace.nix
       ./mosquitos.nix
       ./prometheus.nix
+      ./radio-jackie.nix
       ./scenery.nix
       ./scenes.nix
       ./ventilation.nix
