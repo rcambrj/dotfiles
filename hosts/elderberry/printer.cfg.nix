@@ -314,6 +314,14 @@ in {
 
   exclude_object = {};
 
+  # Keep the bed hot and the axes homed while a print is paused (think filament runout)
+  idle_timeout.gcode = [
+    "{% if not printer.pause_resume.is_paused %}"
+    "TURN_OFF_HEATERS"
+    "M84"
+    "{% endif %}"
+  ];
+
   # make these macros appear in fluidd
   "gcode_macro SCREWS_TILT_CALCULATE_".gcode = ["SCREWS_TILT_CALCULATE"];
   "gcode_macro PROBE_CALIBRATE_".gcode = ["PROBE_CALIBRATE"];
@@ -324,16 +332,25 @@ in {
   "gcode_macro CALIBRATE_PID_EXTRUDER".gcode = ["PID_CALIBRATE HEATER=extruder TARGET=220"];
   "gcode_macro CALIBRATE_PID_BED".gcode = ["PID_CALIBRATE HEATER=heater_bed TARGET=65"];
 
-  # TODO: put this back on
-  # "filament_switch_sensor runout" = {
-  #   pause_on_runout = true;
-  #   # runout_gcode= ''
-  #   #     PAUSE
-  #   #   '';
-  #   # insert_gcode= ''
-  #   #     RESUME
-  #   #   '';
-  #   event_delay = 1.0;
-  #   switch_pin = "^PC2";
-  # };
+  "filament_switch_sensor runout" = {
+    pause_on_runout = true;
+    runout_gcode = [
+      # Fluidd's PAUSE runs first and saves the hotend temp
+      # Now tell Fluidd that the temp needs restoring
+      "SET_GCODE_VARIABLE MACRO=RESUME VARIABLE=idle_state VALUE=True"
+      # Finally set the temp to zero
+      "M104 S0"
+    ];
+    event_delay = 1.0;
+    switch_pin = "^PC2";
+  };
+
+  "gcode_macro _CLIENT_VARIABLE" = {
+    variable_use_custom_pos = "True";
+    variable_custom_park_x = 0.0;
+    variable_custom_park_y = 0.0;
+    variable_custom_park_dz = 2.0;
+    variable_runout_sensor = "\"filament_switch_sensor runout\"";
+    gcode = "";
+  };
 }
