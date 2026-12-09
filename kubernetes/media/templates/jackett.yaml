@@ -22,9 +22,12 @@ spec:
       securityContext:
         runAsUser: 52253 # jacke
         runAsGroup: 63342 # media
+        fsGroup: 63342 # allow the non-root server updater to write to the emptyDir
       nodeSelector:
         gluster-volume-mount/ready: "true"
       volumes:
+      - name: gluetun
+        emptyDir:
       # TODO(emudhra-2026): Temporary CA override for the Gluetun mount in ../values.yaml; remove together.
       - name: public-ca
         configMap:

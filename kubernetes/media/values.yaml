@@ -1,17 +1,40 @@
 # volumes:
+# - name: gluetun # stores server list (internal use)
+#   emptyDir:
 # - name: gluetun-port-forwarding
 #   emptyDir:
 
 vpnsidecar:
-# - name: update-vpn-servers
-#   image: ghcr.io/qdm12/gluetun:v3.40.0
-#   args: ["update", "-enduser", "-minratio", "0.01", "-providers", "private internet access"]
-#   volumeMounts:
-#   - name: gluetun
-#     mountPath: /gluetun
+- name: update-vpn-servers
+  # Refresh before Gluetun starts; the periodic updater requires a working tunnel.
+  image: &gluetunImage ghcr.io/qdm12/gluetun:v3.41.3
+  command: ["/bin/sh", "-ec"]
+  args:
+  - |
+    rm -f /gluetun/servers.json
+    timeout -k 5 120 /gluetun-entrypoint update -enduser -providers "private internet access" || {
+      status=$?
+      echo "PIA server list refresh failed (exit $status; 120s timeout)" >&2
+      exit "$status"
+    }
+    test -s /gluetun/servers.json
+    echo "PIA server list refreshed"
+  terminationMessagePolicy: FallbackToLogsOnError
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "50Mi"
+    limits:
+      memory: "200Mi"
+  volumeMounts:
+  - name: gluetun
+    mountPath: /gluetun
+  - name: public-ca
+    mountPath: /etc/ssl/certs
+    readOnly: true
 - name: vpn
   # https://github.com/qdm12/gluetun/releases
-  image: ghcr.io/qdm12/gluetun:v3.41.3
+  image: *gluetunImage
   restartPolicy: Always
   securityContext:
     # rootless not possible https://github.com/qdm12/gluetun/issues/1519
@@ -49,7 +72,9 @@ vpnsidecar:
       - -c
       - ping -c 1 -W 5 1.1.1.1 && cat /gluetun-port-forwarding/port
   volumeMounts:
-  # TODO(emudhra-2026): Remove once Gluetun's trust store is verified patched; also remove unused public-ca volumes in templates.
+  - name: gluetun
+    mountPath: /gluetun
+  # TODO(emudhra-2026): Remove both Gluetun CA mounts once the image's trust store is verified patched.
   - name: public-ca
     mountPath: /etc/ssl/certs
     readOnly: true
@@ -63,8 +88,8 @@ vpnsidecar:
     value: openvpn
   - name: TZ
     value: Europe/Amsterdam
-  - name: SERVER_HOSTNAMES
-    value: nl-amsterdam.privacy.network
+  - name: SERVER_REGIONS
+    value: Netherlands
   - name: OPENVPN_USER
     valueFrom:
       secretKeyRef:
