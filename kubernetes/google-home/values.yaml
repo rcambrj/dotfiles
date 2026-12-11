@@ -1,7 +1,7 @@
 speakers:
 - name: kitchen
   friendlyName: Kitchen
-  volume: "0.50"
+  volume: "0.35"
 - name: living-room-n
   friendlyName: Living Room N
   volume: "0.30"
